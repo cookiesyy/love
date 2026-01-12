@@ -6,10 +6,6 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  // Cloudflare Pages 兼容性配置
-  experimental: {
-    runtime: 'experimental-edge',
-  },
 }
 
 export default nextConfig
