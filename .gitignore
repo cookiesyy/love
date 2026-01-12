@@ -18,9 +18,15 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
 
 # vercel
 .vercel
+
+# cloudflare
+.dev.vars
+.wrangler/
+wrangler.toml.backup
 
 # typescript
 *.tsbuildinfo

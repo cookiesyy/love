@@ -145,12 +145,14 @@ const MessageBoard = () => {
       setTotal(data.pagination?.total || 0)
     } catch (error) {
       console.error("Error fetching messages:", error)
+      // 错误处理：不做任何操作，避免影响用户体验
     }
   }
 
   useEffect(() => {
     fetchMessages(1, false)
-    const interval = setInterval(() => fetchMessages(1, false), 5000)
+    // 优化轮询频率：从5秒改为30秒，减少服务器压力
+    const interval = setInterval(() => fetchMessages(1, false), 30000)
     return () => clearInterval(interval)
   }, [])
 
@@ -170,6 +172,10 @@ const MessageBoard = () => {
 
     setLoading(true)
     try {
+      // 添加15秒超时控制，避免请求永久挂起
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 15000)
+
       const response = await fetch("/api/messages", {
         method: "POST",
         headers: {
@@ -179,7 +185,10 @@ const MessageBoard = () => {
           text: newMessage,
           sender: senderName,
         }),
+        signal: controller.signal,
       })
+
+      clearTimeout(timeoutId)
 
       if (response.ok) {
         const data = await response.json()
@@ -191,7 +200,11 @@ const MessageBoard = () => {
       }
     } catch (error) {
       console.error("Error sending message:", error)
-      alert("发送失败，请稍后再试")
+      if ((error as Error).name === "AbortError") {
+        alert("请求超时，请检查网络连接后重试")
+      } else {
+        alert("发送失败，请稍后再试")
+      }
     } finally {
       setLoading(false)
     }

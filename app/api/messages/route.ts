@@ -1,13 +1,39 @@
-import { Redis } from "@upstash/redis"
 import { NextResponse } from "next/server"
+import { Redis } from "@upstash/redis"
 
+const PAGE_SIZE = 20
+const MESSAGES_KEY = "love_messages"
+
+// 初始化 Redis 客户端
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-const MESSAGES_KEY = "love_messages"
-const PAGE_SIZE = 20
+// 读取所有留言（从 Redis 列表中获取）
+async function readMessages(): Promise<any[]> {
+  try {
+    const length = await redis.llen(MESSAGES_KEY)
+    if (length === 0) return []
+
+    // 获取所有留言（从最新到最旧）
+    const messages = await redis.lrange(MESSAGES_KEY, 0, -1)
+    return messages as any[]
+  } catch (error) {
+    console.error("读取留言失败:", error)
+    return []
+  }
+}
+
+// 添加留言（推送到 Redis 列表头部）
+async function addMessage(message: any) {
+  try {
+    await redis.lpush(MESSAGES_KEY, message)
+  } catch (error) {
+    console.error("添加留言失败:", error)
+    throw error
+  }
+}
 
 export async function GET(request: Request) {
   try {
@@ -15,21 +41,22 @@ export async function GET(request: Request) {
     const page = Number.parseInt(searchParams.get("page") || "1")
     const limit = Number.parseInt(searchParams.get("limit") || String(PAGE_SIZE))
 
+    // 从 Redis 读取所有留言
+    const allMessages = await readMessages()
+
+    // Redis LRANGE 已经按时间倒序（最新的在前），不需要再排序
     const start = (page - 1) * limit
-    const end = start + limit - 1
-
-    const messages = await redis.lrange(MESSAGES_KEY, start, end)
-    const total = await redis.llen(MESSAGES_KEY)
-
-    const parsedMessages = messages.map((msg: any) => (typeof msg === "string" ? JSON.parse(msg) : msg))
+    const end = start + limit
+    const messages = allMessages.slice(start, end)
+    const total = allMessages.length
 
     return NextResponse.json({
-      messages: parsedMessages,
+      messages,
       pagination: {
         page,
         limit,
         total,
-        hasMore: end < total - 1,
+        hasMore: end < total,
       },
     })
   } catch (error) {
@@ -53,7 +80,8 @@ export async function POST(request: Request) {
       createdAt: Date.now(),
     }
 
-    await redis.lpush(MESSAGES_KEY, JSON.stringify(message))
+    // 添加到 Redis（推送到列表头部，保持最新的在前）
+    await addMessage(message)
 
     return NextResponse.json({ message })
   } catch (error) {
@@ -64,6 +92,7 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   try {
+    // 删除 Redis 中的留言列表
     await redis.del(MESSAGES_KEY)
     return NextResponse.json({ success: true, message: "All messages cleared" })
   } catch (error) {

@@ -1,0 +1,8 @@
+name = "love-message-board"
+compatibility_date = "2024-01-01"
+pages_build_output_dir = ".vercel/output/static"
+
+# 环境变量（生产环境通过 Cloudflare Dashboard 配置）
+[env.production.vars]
+# KV_REST_API_URL = "your-upstash-redis-url"
+# KV_REST_API_TOKEN = "your-upstash-redis-token"

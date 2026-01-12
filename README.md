@@ -15,13 +15,14 @@
 
 ## 🛠 技术栈
 
-- **框架**: Next.js 15 (App Router)
+- **框架**: Next.js 16 (App Router)
 - **语言**: TypeScript
 - **样式**: Tailwind CSS
 - **组件**: shadcn/ui
 - **图标**: Lucide React
 - **字体**: Geist (Google Fonts)
-- **部署**: Vercel
+- **数据存储**: Upstash Redis (云数据库)
+- **部署**: Vercel / Cloudflare Pages
 
 ## 📦 本地开发
 
@@ -59,7 +60,35 @@ npm start
 
 ## 🚀 部署教程
 
-### 方式一：Vercel 部署（推荐）
+### 🔥 方式零：Cloudflare Pages 部署（全球加速，推荐）
+
+**✨ 最新支持！本项目已完全适配 Cloudflare Pages！**
+
+Cloudflare Pages 提供：
+- 🌍 全球 300+ 边缘节点，访问速度极快
+- 🆓 免费额度超大（无限带宽）
+- 🔒 自动 HTTPS 证书
+- ⚡ 自动扩容，应对高并发
+
+**📖 详细教程请查看：[CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md)**
+
+快速开始：
+```bash
+# 1. 安装依赖
+npm install
+
+# 2. 构建项目
+npm run pages:build
+
+# 3. 部署到 Cloudflare Pages
+npx wrangler pages deploy .vercel/output/static
+```
+
+**注意：** 需要先在 [Upstash](https://console.upstash.com/) 创建 Redis 数据库并配置环境变量。
+
+---
+
+### 方式一：Vercel 部署（传统方式）
 
 Vercel 是 Next.js 官方推荐的部署平台，一键部署，零配置。
 
