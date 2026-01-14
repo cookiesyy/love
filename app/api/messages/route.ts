@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 
-// Cloudflare Pages 必须使用 Edge Runtime
-export const runtime = 'edge'
+// 注释掉 Edge Runtime，使用 Node.js Runtime 以兼容 Cloudflare Pages
+// export const runtime = 'edge'
 
 const PAGE_SIZE = 20
 const MESSAGES_KEY = "love_messages"
