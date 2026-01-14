@@ -237,6 +237,28 @@ const MessageBoard = () => {
     }
   }
 
+  const handleDeleteMessage = async (messageId: string) => {
+    const confirmed = window.confirm("确定要删除这条留言吗？")
+    if (!confirmed) return
+
+    try {
+      const response = await fetch(`/api/messages?id=${messageId}`, {
+        method: "DELETE",
+      })
+
+      if (response.ok) {
+        // 从本地state中移除这条留言
+        setMessages((prev) => prev.filter((msg) => msg.id !== messageId))
+        setTotal((prev) => prev - 1)
+      } else {
+        alert("删除失败，请稍后再试")
+      }
+    } catch (error) {
+      console.error("Error deleting message:", error)
+      alert("删除失败，请稍后再试")
+    }
+  }
+
   const getNoteStyle = (id: string) => {
     const colors = [
       "bg-yellow-100 text-yellow-900",
@@ -306,16 +328,31 @@ const MessageBoard = () => {
                       <Pin size={20} fill="currentColor" />
                     </div>
 
+                    {/* 删除按钮 - 鼠标悬停时显示 */}
+                    <button
+                      onClick={() => handleDeleteMessage(msg.id)}
+                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-md flex items-center justify-center"
+                      title="删除这条留言"
+                    >
+                      <span className="text-xs font-bold">×</span>
+                    </button>
+
                     <div className="flex-1 mt-2 font-handwriting text-sm md:text-base leading-relaxed break-words whitespace-pre-wrap font-medium">
                       {msg.text}
                     </div>
 
-                    <div className="mt-3 pt-2 border-t border-black/5 flex justify-between items-end text-[10px] opacity-70 font-mono">
-                      <span className="font-bold truncate max-w-[60%]">-- {msg.sender}</span>
-                      <span>
-                        {new Date(msg.createdAt).toLocaleDateString(undefined, {
-                          month: "numeric",
-                          day: "numeric",
+                    <div className="mt-3 pt-2 border-t border-black/5 flex flex-col gap-1 text-[10px] opacity-70 font-mono">
+                      <div className="flex justify-between items-end">
+                        <span className="font-bold truncate max-w-[60%]">-- {msg.sender}</span>
+                      </div>
+                      <span className="text-[9px]">
+                        {new Date(msg.createdAt).toLocaleString("zh-CN", {
+                          year: "numeric",
+                          month: "2-digit",
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: false,
                         })}
                       </span>
                     </div>

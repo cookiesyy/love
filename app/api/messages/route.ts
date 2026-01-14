@@ -38,6 +38,34 @@ async function addMessage(message: any) {
   }
 }
 
+// 删除单条留言（通过消息ID从Redis列表中移除）
+async function deleteMessageById(messageId: string) {
+  try {
+    const allMessages = await readMessages()
+    const filteredMessages = allMessages.filter((msg: any) => msg.id !== messageId)
+
+    // 如果没找到要删除的消息，返回false
+    if (filteredMessages.length === allMessages.length) {
+      return false
+    }
+
+    // 删除旧列表，重新创建
+    await redis.del(MESSAGES_KEY)
+
+    // 倒序推入（因为lpush会反转顺序）
+    if (filteredMessages.length > 0) {
+      for (let i = filteredMessages.length - 1; i >= 0; i--) {
+        await redis.lpush(MESSAGES_KEY, filteredMessages[i])
+      }
+    }
+
+    return true
+  } catch (error) {
+    console.error("删除留言失败:", error)
+    throw error
+  }
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
@@ -93,13 +121,25 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   try {
-    // 删除 Redis 中的留言列表
-    await redis.del(MESSAGES_KEY)
-    return NextResponse.json({ success: true, message: "All messages cleared" })
+    const { searchParams } = new URL(request.url)
+    const messageId = searchParams.get("id")
+
+    if (messageId) {
+      // 删除单条留言
+      const deleted = await deleteMessageById(messageId)
+      if (!deleted) {
+        return NextResponse.json({ error: "Message not found" }, { status: 404 })
+      }
+      return NextResponse.json({ success: true, message: "Message deleted" })
+    } else {
+      // 删除所有留言（清空留言板）
+      await redis.del(MESSAGES_KEY)
+      return NextResponse.json({ success: true, message: "All messages cleared" })
+    }
   } catch (error) {
-    console.error("Error clearing messages:", error)
-    return NextResponse.json({ error: "Failed to clear messages" }, { status: 500 })
+    console.error("Error deleting messages:", error)
+    return NextResponse.json({ error: "Failed to delete messages" }, { status: 500 })
   }
 }
